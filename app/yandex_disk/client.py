@@ -114,11 +114,11 @@ class YandexDiskClient:
     def get_disk_info(self) -> dict[str, Any]:
         return self._request("GET", "/")
 
-    def list_folder(self, path: str) -> dict[str, Any]:
+    def list_folder(self, path: str, *, offset: int = 0) -> dict[str, Any]:
         return self._request(
             "GET",
             "/resources",
-            params={"path": normalize_disk_path(path), "limit": 1000},
+            params={"path": normalize_disk_path(path), "limit": 1000, "offset": offset},
         )
 
     def create_folder(self, path: str) -> dict[str, Any]:

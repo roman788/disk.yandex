@@ -86,12 +86,6 @@ h2 {
   padding: 18px;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(260px, 1fr));
-  gap: 16px;
-}
-
 .panel {
   display: grid;
   gap: 12px;
@@ -204,8 +198,7 @@ button:disabled {
   cursor: progress;
 }
 
-.button-row,
-.toggles {
+.button-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
@@ -215,7 +208,6 @@ button:disabled {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.toggles label,
 .segmented label {
   display: flex;
   align-items: center;
@@ -224,7 +216,119 @@ button:disabled {
   color: var(--text);
 }
 
-.toggles input,
+.upload-options [hidden] {
+  display: none;
+}
+
+.segmented.upload-options {
+  display: block;
+  min-width: 0;
+}
+
+.upload-options-row {
+  display: flex;
+  align-items: center;
+  gap: 8px 18px;
+  overflow-x: auto;
+  padding: 3px;
+}
+
+.upload-options-row label {
+  flex: none;
+  white-space: nowrap;
+}
+
+#folderConflict,
+#diskPicker {
+  max-width: min(32rem, calc(100vw - 3rem));
+  padding: 1.5rem;
+  border: 1px solid #d5deed;
+  border-radius: 12px;
+}
+
+#folderConflict::backdrop,
+#diskPicker::backdrop {
+  background: rgb(15 23 42 / 45%);
+}
+
+#conflictPath {
+  overflow-wrap: anywhere;
+}
+
+#folderConflict .button-row {
+  margin-top: 1rem;
+}
+
+.disk-destination {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.disk-destination-row,
+.disk-picker-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.disk-destination-row output,
+#diskPickerLocation {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+#browseDisk,
+#diskPickerUp {
+  padding-inline: 14px;
+}
+
+#diskPicker {
+  width: min(32rem, calc(100vw - 3rem));
+}
+
+.disk-picker-toolbar {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+#diskPickerNew,
+#diskPickerCreateSubmit {
+  padding-inline: 14px;
+}
+
+#diskPickerCreate {
+  margin-top: 12px;
+}
+
+#diskPickerCreateError {
+  color: #a01c2b;
+}
+
+#diskPickerCreateError:empty {
+  display: none;
+}
+
+#diskPickerFolders {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  max-height: min(42vh, 24rem);
+  overflow: auto;
+  padding: 3px;
+}
+
+#diskPickerFolders button {
+  text-align: left;
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+}
+
+#diskPicker .button-row {
+  margin-top: 12px;
+}
+
 .segmented input {
   width: 16px;
   min-height: 16px;
@@ -245,9 +349,6 @@ button:disabled {
 }
 
 .output-band {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 420px);
-  gap: 16px;
   margin-top: 16px;
 }
 
@@ -259,9 +360,9 @@ button:disabled {
   background: #ffffff;
 }
 
-pre {
-  min-height: 260px;
-  max-height: 52vh;
+#output {
+  box-sizing: content-box;
+  height: 30lh;
   overflow: auto;
   margin: 12px 0 0;
   padding: 12px;
@@ -272,46 +373,27 @@ pre {
   line-height: 1.45;
 }
 
-.history {
-  display: grid;
-  gap: 10px;
+.account-setup {
+  display: block;
   margin-top: 12px;
 }
 
-.history-item {
+.account-setup summary {
+  cursor: pointer;
+}
+
+.account-setup-content {
   display: grid;
-  gap: 4px;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: #fbfcfe;
-  font-size: 13px;
+  gap: 12px;
+  margin-top: 12px;
 }
 
-.history-item strong {
-  overflow-wrap: anywhere;
-}
-
-.history-item span {
-  color: var(--muted);
-}
-
-.ok {
-  color: var(--green);
-}
-
-.bad {
-  color: var(--red);
-}
-
-.warn {
-  color: var(--amber);
+.account-setup .help-panel {
+  display: block;
 }
 
 @media (max-width: 900px) {
-  .layout,
-  .grid,
-  .output-band {
+  .layout {
     grid-template-columns: 1fr;
   }
 
@@ -322,6 +404,14 @@ pre {
 }
 
 @media (max-width: 560px) {
+  .disk-picker-toolbar {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  #diskPickerNew {
+    grid-column: 1 / -1;
+  }
+
   .topbar {
     align-items: flex-start;
     flex-direction: column;
@@ -335,7 +425,6 @@ pre {
 
   .button-row,
   .button-row:has(button:nth-child(3)),
-  .toggles,
   .segmented {
     grid-template-columns: 1fr;
   }

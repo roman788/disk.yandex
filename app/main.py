@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import os
 import posixpath
 import shutil
@@ -8,7 +9,7 @@ from pathlib import Path
 from typing import Annotated, Any, BinaryIO
 
 import uvicorn
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
@@ -25,7 +26,7 @@ from app.config import (
     PROJECT_ROOT,
 )
 from app.history import UploadHistory
-from app.schemas import AddAccountRequest, PathRequest
+from app.schemas import AddAccountRequest, FolderComparisonRequest, PathRequest
 from app.security import (
     LocalAPIMutationHeaderMiddleware,
     LocalOnlyMiddleware,
@@ -146,9 +147,13 @@ def disk_info(account_id: str) -> dict[str, Any]:
 
 
 @app.get("/api/accounts/{account_id}/list")
-def list_folder(account_id: str, path: Annotated[str, Query()] = "disk:/") -> dict[str, Any]:
+def list_folder(
+    account_id: str,
+    path: Annotated[str, Query()] = "disk:/",
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> dict[str, Any]:
     with accounts.get_client(account_id) as client:
-        return client.list_folder(path)
+        return client.list_folder(path, offset=offset)
 
 
 @app.get("/api/accounts/{account_id}/metadata")
@@ -325,6 +330,39 @@ def upload_file(
                 pass
 
 
+@app.post("/api/accounts/{account_id}/compare-folder")
+def compare_folder(account_id: str, payload: FolderComparisonRequest) -> dict[str, Any]:
+    if len(payload.paths) > MAX_UPLOAD_FOLDER_FILES:
+        raise HTTPException(status_code=413, detail="В папке слишком много файлов.")
+    result: dict[str, Any] = {}
+    with accounts.get_client(account_id) as client:
+        for path in payload.paths:
+            if not _relative_path_parts(path) or _should_skip_folder_upload_path(path):
+                result[path] = {"type": "excluded"}
+                continue
+            try:
+                metadata = client.get_metadata(_join_disk_path(payload.path, path))
+            except YandexDiskAPIError as exc:
+                if exc.status_code != 404:
+                    raise
+                result[path] = None
+            else:
+                result[path] = {key: metadata.get(key) for key in ("type", "size", "sha256")}
+    return result
+
+
+@app.post("/api/folder-file-sha256")
+async def folder_file_sha256(request: Request) -> dict[str, str]:
+    digest = hashlib.sha256()
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > MAX_UPLOAD_FILE_BYTES:
+            raise HTTPException(status_code=413, detail="Превышен допустимый размер файла.")
+        digest.update(chunk)
+    return {"sha256": digest.hexdigest()}
+
+
 @app.post("/api/accounts/{account_id}/upload-folder")
 def upload_folder(
     account_id: str,
@@ -332,6 +370,7 @@ def upload_folder(
     disk_path: Annotated[str, Form()],
     overwrite: Annotated[bool, Form()] = False,
     publish_after_upload: Annotated[bool, Form()] = False,
+    replace_files: Annotated[list[str] | None, Form()] = None,
 ) -> dict[str, Any]:
     if not files:
         raise HTTPException(status_code=400, detail="Choose a folder with files.")
@@ -347,6 +386,7 @@ def upload_folder(
     created_folders: set[str] = set()
     root_path = normalize_disk_path(disk_path)
     total_size = 0
+    replace_paths = set(replace_files or ())
 
     with accounts.get_client(account_id) as client:
         try:
@@ -366,6 +406,7 @@ def upload_folder(
                 continue
 
             target_path = _join_disk_path(root_path, relative_name)
+            replace_file = overwrite or relative_name in replace_paths
             temp_name: str | None = None
             upload_id: int | None = None
             try:
@@ -388,10 +429,10 @@ def upload_folder(
                     local_filename=Path(relative_name).name,
                     local_size=size,
                     disk_path=target_path,
-                    overwrite=overwrite,
+                    overwrite=replace_file,
                     published=False,
                 )
-                metadata_result = client.upload_file(temp_name, target_path, overwrite=overwrite)
+                metadata_result = client.upload_file(temp_name, target_path, overwrite=replace_file)
                 completed.append({"metadata": _safe_metadata(metadata_result), "history": history.complete(upload_id, public_url=None)})
             except Exception as exc:
                 safe_message = "Не удалось загрузить файл."

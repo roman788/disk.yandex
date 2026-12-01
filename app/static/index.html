@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Local Yandex.Disk Uploader</title>
     <link rel="icon" type="image/png" href="/static/icon.png?v=2" />
-    <link rel="stylesheet" href="/static/styles.css" />
+    <link rel="stylesheet" href="/static/styles.css?v=6" />
   </head>
   <body>
     <header class="topbar">
@@ -21,6 +21,19 @@
         <section class="panel">
           <h2>Аккаунт</h2>
           <label>
+            Аккаунт Яндекс.Диска
+            <select id="accounts"></select>
+          </label>
+          <div class="button-row">
+            <button id="checkToken" type="button">Проверить</button>
+            <button id="loadDiskInfo" type="button">Инфо</button>
+          </div>
+        </section>
+
+        <details id="accountSetup" class="panel account-setup">
+          <summary>Добавить аккаунт</summary>
+          <div class="account-setup-content">
+          <label>
             Название
             <input id="accountLabel" type="text" autocomplete="off" placeholder="Основной диск" />
           </label>
@@ -34,12 +47,10 @@
             <label><input type="radio" name="storage" value="memory" /> только память</label>
           </fieldset>
           <button id="addAccount" type="button">Добавить</button>
-        </section>
-
-        <section class="panel help-panel">
-          <h2>Как получить токен</h2>
+        <details class="help-panel">
+          <summary>Как получить токен</summary>
           <p class="help-note">Выберите “Для авторизации пользователей”. В Suggest Hostname ничего не добавляйте.</p>
-          <details open>
+          <details>
             <summary>Поля регистрации</summary>
             <ol>
               <li>Название: Local Yandex Disk Uploader.</li>
@@ -67,72 +78,83 @@
             <a href="https://yandex.com/dev/id/doc/ru/tokens/debug-token" target="_blank" rel="noreferrer">Инструкция по debugging token</a>
             <a href="https://yandex.com/dev/disk-api/doc/ru/" target="_blank" rel="noreferrer">Документация Disk API</a>
           </div>
-        </section>
-
-        <section class="panel">
-          <h2>Выбор</h2>
-          <label>
-            Аккаунт
-            <select id="accounts"></select>
-          </label>
-          <div class="button-row">
-            <button id="checkToken" type="button">Проверить</button>
-            <button id="loadDiskInfo" type="button">Инфо</button>
-          </div>
-        </section>
+        </details>
+        </div>
+        </details>
       </aside>
 
       <section class="workspace">
-        <div class="grid">
+        <div>
           <section class="panel">
             <h2>Загрузка</h2>
-            <fieldset class="segmented">
-              <legend>Что загрузить</legend>
-              <label><input type="radio" name="uploadMode" value="file" checked /> файл</label>
-              <label><input type="radio" name="uploadMode" value="folder" /> папку</label>
+            <fieldset class="segmented upload-options">
+              <legend>Параметры загрузки</legend>
+              <div class="upload-options-row">
+                <label><input type="radio" name="uploadMode" value="file" checked /> Файл</label>
+                <label><input type="radio" name="uploadMode" value="folder" /> Папка</label>
+                <label id="overwriteOption"><input id="overwrite" type="checkbox" /> Перезаписывать файл</label>
+                <label><input id="publishAfter" type="checkbox" /> Публичная ссылка</label>
+              </div>
             </fieldset>
             <label>
               Файл или папка
               <input id="file" type="file" />
             </label>
-            <label>
-              Путь на Диске
-              <input id="diskPath" type="text" value="disk:/uploads/" />
-            </label>
-            <div class="toggles">
-              <label><input id="overwrite" type="checkbox" /> overwrite</label>
-              <label><input id="publishAfter" type="checkbox" /> публичная ссылка</label>
+            <div class="disk-destination">
+              <span>Папка на Яндекс.Диске</span>
+              <div class="disk-destination-row">
+                <output id="diskDestination" aria-live="polite">Папка не выбрана</output>
+                <button id="browseDisk" class="secondary" type="button" aria-haspopup="dialog">Обзор</button>
+              </div>
             </div>
             <button id="upload" type="button">Загрузить</button>
           </section>
 
-          <section class="panel">
-            <h2>Папки и просмотр</h2>
-            <label>
-              Путь
-              <input id="folderPath" type="text" value="disk:/" />
-            </label>
-            <div class="button-row">
-              <button id="createFolder" type="button">Создать папку</button>
-              <button id="listFolder" type="button">Список</button>
-              <button id="metadata" type="button">Статус</button>
-            </div>
-          </section>
         </div>
 
         <section class="output-band">
           <div>
-            <h2>Ответ</h2>
-            <pre id="output">{}</pre>
-          </div>
-          <div>
-            <h2>История</h2>
-            <div id="history" class="history"></div>
+            <h2 id="outputTitle">Ответ</h2>
+            <pre id="output" tabindex="0" aria-labelledby="outputTitle">{}</pre>
           </div>
         </section>
       </section>
     </main>
 
-    <script src="/static/app.js?v=2" defer></script>
+    <dialog id="diskPicker" aria-labelledby="diskPickerTitle">
+      <h2 id="diskPickerTitle">Выберите папку на Яндекс.Диске</h2>
+      <div class="disk-picker-toolbar">
+        <button id="diskPickerUp" class="secondary" type="button">↑ Вверх</button>
+        <p id="diskPickerLocation"></p>
+        <button id="diskPickerNew" class="secondary" type="button" aria-controls="diskPickerCreate" aria-expanded="false">Создать папку…</button>
+      </div>
+      <form id="diskPickerCreate" hidden>
+        <label for="diskPickerName">Название новой папки</label>
+        <div class="disk-destination-row">
+          <input id="diskPickerName" type="text" required maxlength="255" autocomplete="off" />
+          <button id="diskPickerCreateSubmit" type="submit">Создать</button>
+        </div>
+        <p id="diskPickerCreateError" role="alert"></p>
+      </form>
+      <p id="diskPickerStatus" role="status"></p>
+      <ul id="diskPickerFolders" aria-label="Вложенные папки"></ul>
+      <button id="diskPickerMore" class="secondary" type="button" hidden>Показать ещё</button>
+      <div class="button-row">
+        <form method="dialog"><button class="secondary">Отмена</button></form>
+        <button id="diskPickerSelect" type="button">Выбрать эту папку</button>
+      </div>
+    </dialog>
+    <dialog id="folderConflict">
+      <form method="dialog">
+        <h2>Файл уже есть на Яндекс.Диске</h2>
+        <p id="conflictPath"></p>
+        <label><input id="applyToRemaining" type="checkbox" /> Применить к остальным конфликтам в этой загрузке</label>
+        <div class="button-row">
+          <button value="skip" autofocus>Пропустить</button>
+          <button value="replace">Перезаписать</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="/static/app.js?v=6" defer></script>
   </body>
 </html>
