@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import uuid
 from typing import Any, Literal
 
@@ -15,6 +16,10 @@ from app.yandex_disk import YandexDiskClient
 TokenStorage = Literal["keyring", "memory"]
 
 _memory_tokens: dict[str, str] = {}
+
+
+def _portable_token(account_id: str) -> str:
+    return os.getenv(f"YDISK_OAUTH_TOKEN_{account_id}", "").strip()
 
 
 class AccountError(RuntimeError):
@@ -73,7 +78,11 @@ class AccountStore:
                 ORDER BY created_at DESC
                 """
             ).fetchall()
-        return [row_to_dict(row) or {} for row in rows]
+        accounts = [dict(row) for row in rows]
+        for account in accounts:
+            storage = account["token_storage"]
+            account["token_source"] = ".env" if storage == "keyring" and _portable_token(account["id"]) else storage
+        return accounts
 
     def get_account(self, account_id: str) -> dict[str, Any] | None:
         with self.database.connect() as conn:
@@ -103,6 +112,9 @@ class AccountStore:
         if account["token_storage"] == "memory":
             token = _memory_tokens.get(account_id)
         else:
+            portable_token = _portable_token(account_id)
+            if portable_token:
+                return portable_token
             try:
                 token = keyring.get_password(KEYRING_SERVICE_NAME, account_id)
             except KeyringError as exc:

@@ -4,6 +4,28 @@ import os
 from pathlib import Path
 
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _load_project_env() -> None:
+    env_path = PROJECT_ROOT / ".env"
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8-sig", errors="replace").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+_load_project_env()
+
 APP_NAME = "Local Yandex.Disk Uploader"
 APP_VERSION = "0.1.0"
 
@@ -23,7 +45,6 @@ TRUSTED_UPLOAD_HOST_SUFFIXES = (
     ".yandex.ru",
 )
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(os.getenv("YDISK_LOCAL_DATA_DIR", PROJECT_ROOT / "data"))
 DATABASE_PATH = Path(os.getenv("YDISK_LOCAL_DB", DATA_DIR / "app.sqlite3"))
 

@@ -47,6 +47,7 @@ app.add_middleware(LocalOnlyMiddleware)
 app.mount("/static", StaticFiles(directory=PROJECT_ROOT / "app" / "static"), name="static")
 
 FOLDER_UPLOAD_EXCLUDED_PARTS = {
+    ".env",
     ".git",
     ".hg",
     ".mypy_cache",
@@ -210,7 +211,7 @@ def _relative_path_parts(relative_path: str) -> list[str]:
 
 
 def _should_skip_folder_upload_path(relative_path: str) -> bool:
-    return any(part in FOLDER_UPLOAD_EXCLUDED_PARTS for part in _relative_path_parts(relative_path))
+    return any(part.lower() in FOLDER_UPLOAD_EXCLUDED_PARTS for part in _relative_path_parts(relative_path))
 
 
 def _safe_metadata(metadata: dict[str, Any] | None) -> dict[str, Any] | None:

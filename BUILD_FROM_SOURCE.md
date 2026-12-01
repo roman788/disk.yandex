@@ -45,6 +45,10 @@ Optional environment variables:
 - `YDISK_LOCAL_PORT`: local server port
 - `YDISK_HTTP_TIMEOUT`: outbound API timeout in seconds
 
+## Move existing accounts to another PC
+
+Stop the app before copying the project folder. Include the root `.env` and `data/app.sqlite3` (or your configured database). Start the copied app and select an existing account. The app uses its `YDISK_OAUTH_TOKEN_<account-id>` entry in `.env` when present and labels the account `(.env)`. Accounts without a matching entry continue to use their configured storage. Git ignores `.env` and the default database.
+
 ## No binary distribution required
 
 The app runs from source. It does not install services, browser extensions, telemetry, crash reporters, or auto-updaters.

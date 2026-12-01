@@ -19,6 +19,7 @@ Yandex.Disk uploads use the official two-step REST flow: first the app requests 
 
 - OAuth tokens are never stored in SQLite.
 - Persistent token storage uses the operating system keyring through the `keyring` package.
+- Account tokens saved for transfer in the root `.env` are plaintext. Git and the app's folder uploader skip this file.
 - The app also supports a "memory only" mode; the token is lost when the process exits.
 - Tokens must not be placed in URLs.
 - The app does not log tokens or `Authorization` headers.

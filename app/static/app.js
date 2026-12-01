@@ -86,7 +86,7 @@ async function refreshAccounts() {
   for (const account of accounts) {
     const option = document.createElement("option");
     option.value = account.id;
-    option.textContent = `${account.label} (${account.token_storage})`;
+    option.textContent = `${account.label} (${account.token_source ?? account.token_storage})`;
     el.accounts.append(option);
   }
   if (!accounts.length) {
